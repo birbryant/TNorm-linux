@@ -32,7 +32,7 @@ def test(do_tests=[0,1,2,3,4],quiet=True):
             print(name)
             W = tnorm.load(name, quiet=quiet)
             B = W.norm_ball
-            assert B.polyhedron().dim() == W.triangulation().homologyH1().rank(), W.manifold().name()+', force_simplicial=False'
+            assert B.polyhedron().dim() == W.triangulation().homology().rank(), W.manifold().name()+', force_simplicial=False'
             for i in range(W.qtons().size()):
                 assert W.euler_char(i) == 2-2*W.genus(i)-W.num_boundary_comps(i), W.manifold().name()+', force_simplicial=False'
             for i in range(len(B.vertices())):
@@ -50,7 +50,7 @@ def test(do_tests=[0,1,2,3,4],quiet=True):
             print(name)
             W = tnorm.load(name, quiet=quiet)
             B = W.norm_ball
-            assert B.polyhedron().dim() == W.triangulation().homologyH1().rank(), W.manifold().name()+', force_simplicial=False'
+            assert B.polyhedron().dim() == W.triangulation().homology().rank(), W.manifold().name()+', force_simplicial=False'
             assert W.has_internal_homology(), W.manifold().name()+', force_simplicial=False'
             del3 = tnorm.kernel.simplicial.del3_matrix(W.triangulation())
             del2 = tnorm.kernel.simplicial.del2_matrix(W.triangulation())
@@ -67,7 +67,7 @@ def test(do_tests=[0,1,2,3,4],quiet=True):
 
             W = tnorm.load(name, quiet=quiet, force_simplicial_homology=True)
             B = W.norm_ball
-            assert B.polyhedron().dim() == W.triangulation().homologyH1().rank(), W.manifold().name()+', force_simplicial=True'
+            assert B.polyhedron().dim() == W.triangulation().homology().rank(), W.manifold().name()+', force_simplicial=True'
             assert W.has_internal_homology(), W.manifold().name()+', force_simplicial=True'
             del3 = tnorm.kernel.simplicial.del3_matrix(W.triangulation())
             del2 = tnorm.kernel.simplicial.del2_matrix(W.triangulation())
@@ -85,7 +85,7 @@ def test(do_tests=[0,1,2,3,4],quiet=True):
             print(name)
             W = tnorm.load(name, quiet=quiet)
             B = W.norm_ball
-            assert B.polyhedron().dim() == W.triangulation().homologyH1().rank(), W.manifold().name()+', force_simplicial=False'
+            assert B.polyhedron().dim() == W.triangulation().homology().rank(), W.manifold().name()+', force_simplicial=False'
             assert not W.has_internal_homology(), W.manifold().name()+', force_simplicial=False'
             for i in range(W.qtons().size()):
                 assert W.euler_char(i) == 2-2*W.genus(i)-W.num_boundary_comps(i), W.manifold().name()+', force_simplicial=False'
@@ -100,7 +100,7 @@ def test(do_tests=[0,1,2,3,4],quiet=True):
             if W.manifold().num_cusps()>1:
                 W_sim = tnorm.load(name, quiet=quiet, force_simplicial_homology=True)
                 B_sim = W_sim.norm_ball
-                assert B_sim.polyhedron().dim() == W_sim.triangulation().homologyH1().rank(), W_sim.manifold().name()+', force_simplicial=True'
+                assert B_sim.polyhedron().dim() == W_sim.triangulation().homology().rank(), W_sim.manifold().name()+', force_simplicial=True'
                 assert not W_sim.has_internal_homology(), W_sim.manifold().name()+', force_simplicial=True'
                 del3 = tnorm.kernel.simplicial.del3_matrix(W_sim.triangulation())
                 del2 = tnorm.kernel.simplicial.del2_matrix(W_sim.triangulation())
@@ -119,7 +119,7 @@ def test(do_tests=[0,1,2,3,4],quiet=True):
             print(name)
             W = tnorm.load(name, quiet=quiet)
             B = W.norm_ball
-            assert B.polyhedron().dim() == W.triangulation().homologyH1().rank(), W.manifold().name()+', force_simplicial=False'
+            assert B.polyhedron().dim() == W.triangulation().homology().rank(), W.manifold().name()+', force_simplicial=False'
             assert not W.has_internal_homology(), W.manifold().name()+', force_simplicial=False'
             for i in range(W.qtons().size()):
                 assert W.euler_char(i) == 2-2*W.genus(i)-W.num_boundary_comps(i), W.manifold().name()+', force_simplicial=False'
@@ -133,7 +133,7 @@ def test(do_tests=[0,1,2,3,4],quiet=True):
             print(name)
             W = tnorm.load(name, quiet=quiet)
             B = W.norm_ball
-            assert B.polyhedron().dim() == W.triangulation().homologyH1().rank(), W.manifold().name()+', force_simplicial=False'
+            assert B.polyhedron().dim() == W.triangulation().homology().rank(), W.manifold().name()+', force_simplicial=False'
             assert not W.has_internal_homology(), W.manifold().name()+', force_simplicial=False'
             for i in range(W.qtons().size()):
                 assert W.euler_char(i) == 2-2*W.genus(i)-W.num_boundary_comps(i), W.manifold().name()+', force_simplicial=False'

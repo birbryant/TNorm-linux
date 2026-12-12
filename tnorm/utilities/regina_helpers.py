@@ -11,7 +11,10 @@ def in_cusp(T,tet,vert,cusp):
 
 ### convert regina types (integers, rational, matrices) to sage types
 def regina_to_sage_int(q):
-    return Integer(q.longValue())
+    # Regina 7 Integer/LargeInteger, or a plain Python int from tnorm.qtons
+    if hasattr(q, 'longValue'):
+        return Integer(q.longValue())
+    return Integer(int(q))
 
 def regina_to_sage_rat(q):
     return QQ((q.numerator().longValue(),q.denominator().longValue()))

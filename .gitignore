@@ -2,3 +2,6 @@ build/
 dist/
 tnorm.egg-info/
 census_gen.py
+__pycache__/
+*.pyc
+.DS_Store

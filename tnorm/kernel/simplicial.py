@@ -124,7 +124,7 @@ def get_periph_basis_surfaces(TN_Wrapper):
 
 def get_nontrivial_closed(TN_Wrapper):
     W = TN_Wrapper
-    return [i for i in range(W.qtons().size()) if W.qtons().surface(i).isCompact() and W.qtons().surface(i).cutAlong().isConnected()]
+    return [i for i in range(W.qtons().size()) if W.qtons().surface(i).isCompact() and W.is_admissible(i) and W.qtons().surface(i).cutAlong().isConnected()]
 
 
 # returns vectors in C2 that form a basis for H2 (as a subspace of C2). This is O in the notation at the top.

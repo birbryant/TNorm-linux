@@ -11,6 +11,33 @@ try:
 except ValueError:
     pass
 import regina
+from tnorm.qtons.surfaces import QtonsList
+
+
+def smallest_filled_triangulation(M, tries=24):
+    M = M.copy()
+    best = None
+    for i in range(tries):
+        T = regina.Triangulation3(M.filled_triangulation()._to_string())
+        T.simplify()
+        if best is None or T.size() < best.size():
+            best = T
+        M.randomize()
+    return best
+
+
+def snappea_triangulation(M):
+    # Regina 7's SnapPeaTriangulation(string) can relabel the tetrahedra
+    # (nondeterministically), after which SnapPy's peripheral curve data no
+    # longer matches.  Going through Triangulation3 keeps SnapPy's labelling.
+    T = regina.SnapPeaTriangulation(regina.Triangulation3(M._to_string()))
+    for i, (nbrs, perms) in enumerate(M._get_tetrahedra_gluing_data()):
+        tet = T.tetrahedron(i)
+        for f in range(4):
+            assert tet.adjacentTetrahedron(f).index() == nbrs[f] and \
+                [tet.adjacentGluing(f)[k] for k in range(4)] == list(perms[f]), \
+                'Regina and SnapPy triangulations are labelled differently'
+    return T
 
 import snappy
 
@@ -102,7 +129,10 @@ class TN_wrapper(object):
     norm ball, but the result will not always be correct.
 
     """
-    def __init__(self, manifold, quiet=False, compute_in_bg=False, allows_non_admissible=False, force_simplicial_homology=False, force_peripheral_homology=False):
+    def __init__(self, manifold, quiet=False, compute_in_bg=False, allows_non_admissible=False, force_simplicial_homology=False, force_peripheral_homology=False, backend='auto', qtons_kind='vertex', verify_closed=True):
+        self._verify_closed = verify_closed
+        self._backend = backend
+        self._qtons_kind = qtons_kind
         
         self._triangulation = None
         if isinstance(manifold,str):
@@ -138,7 +168,7 @@ class TN_wrapper(object):
             except ValueError:
                 self._knows_link_complement = False
 
-            self._triangulation = regina.SnapPeaTriangulation(self._manifold._to_string())
+            self._triangulation = snappea_triangulation(self._manifold)
             self._angle_structure = solve_lin_gluing_eq(self._triangulation)
             self._peripheral_curve_mats = peripheral_curve_mats(self._manifold, self._triangulation)
             self._manifold_is_closed = False
@@ -167,7 +197,7 @@ class TN_wrapper(object):
         self._compute_in_bg = compute_in_bg
         self._allows_non_admissible = allows_non_admissible
         #self._is_fibered = 'unknown'
-        self._betti_number = self._triangulation.homologyH1().rank()
+        self._betti_number = self._triangulation.homology().rank()
         self._name = self._manifold.name()
         if self._QUIET == 'GUI':
             try:
@@ -210,7 +240,7 @@ class TN_wrapper(object):
         if self._QUIET != 'GUI':
             #try:
             self._compute_qtons()
-            if not self._compute_in_bg:
+            if True:
                 if not self._qtons:
                     raise ComputationError('failed to compute transverely oriented normal surfaces') from None
 
@@ -219,6 +249,13 @@ class TN_wrapper(object):
             pass
 
         # if the manifold has internal homology or force_simplicial_homology==True then we need to use simplicial homology.
+        # (from the tnorm-linux fork) a knot exterior in a rational homology sphere
+        # (one cusp, b_1 = 1) has H_2(M, dM) = Z and the map to H_1(dM) is
+        # injective, so the peripheral homology map always works; the
+        # simplicial route fails when the qtons do not span H_2.
+        if self._num_cusps == 1 and self._betti_number == 1 and not self._force_simplicial_homology:
+            self._force_peripheral_homology = True
+
         if ( self._has_internal_homology or (not self._knows_link_complement) or self._force_simplicial_homology ) and (not self._force_peripheral_homology ):
             
             self._uses_simplicial_homology = True
@@ -274,85 +311,20 @@ class TN_wrapper(object):
 
 
     def _compute_qtons(self):
+        # Regina 7 has no NS_ORIENTED_QUAD coordinates: enumerate with
+        # tnorm.qtons (oriented quad matching equations rebuilt from Regina 6,
+        # with a choice of enumeration backend).
         if self._qtons == False:
-
             if self._QUIET == False:
-                print('Enumerating quad transversely oriented normal surfaces (qtons)',end='',flush=True)
-                if self._compute_in_bg:
-                    print(' in background.')
-
-            if self._QUIET == 'GUI':
-
-                if self.allows_non_admissible():
-                    self._tmp_qtons = regina.NormalSurfaces.enumerate(self.triangulation(),regina.NS_ORIENTED_QUAD,regina.NS_IMMERSED_SINGULAR,regina.NS_ALG_DEFAULT)
-                else:
-                    self._tmp_qtons = regina.NormalSurfaces.enumerate(self.triangulation(),regina.NS_ORIENTED_QUAD,regina.NS_VERTEX,regina.NS_ALG_DEFAULT)
-                self._qtons = True
-                for i in range(self.qtons().size()):
-                    self.qtons().surface(i).setName(str(i))
-
-            else:
-                self._tkr = regina.ProgressTracker()
-                if self.allows_non_admissible():
-                    self._tmp_qtons = regina.NormalSurfaces.enumerate(self.triangulation(),regina.NS_ORIENTED_QUAD,regina.NS_IMMERSED_SINGULAR,regina.NS_ALG_DEFAULT,self._tkr)
-                else:
-                    self._tmp_qtons = regina.NormalSurfaces.enumerate(self.triangulation(),regina.NS_ORIENTED_QUAD,regina.NS_VERTEX,regina.NS_ALG_DEFAULT,self._tkr)
-                
-
-            if self._compute_in_bg:
-                t = threading.Thread(target=self._wait_to_name_qtons, args=(self._tkr,))
-                t.start()
-            
-
-            else:
-                try:
-                    if self._QUIET == False:
-                        print('... press Ctrl+C to abort.',flush=True)
-                        pct = self._tkr.percent()
-                        print('  progress: ' + str(round(self._tkr.percent(),2))+'%',end='\r', flush=True)
-
-                        while not self._tkr.isFinished():
-                            if self._tkr.percent() < 90:
-                                if self._tkr.percent() > pct+5:
-                                    print('  progress: ' + str(round(self._tkr.percent(),2))+'%',end='\r', flush=True)
-                                    pct = self._tkr.percent()
-                                else:
-                                    pass
-                            elif self._tkr.percent() >=90:
-                                if self._tkr.percent() > pct+1:
-                                    print('  progress: ' + str(round(self._tkr.percent(),2))+'%',end='\r', flush=True)
-                                    pct = self._tkr.percent()
-                                else:
-                                    pass
-                        
-                        if not self._tkr.isCancelled():
-                            print('  progress: ' + str(round(self._tkr.percent(),2))+'%',end='', flush=True)
-                            self._qtons = True
-                            for i in range(self.qtons().size()):
-                                self.qtons().surface(i).setName(str(i))
-                            print(' ...Done.')  
-                    elif self._QUIET == True:
-                        while not self._tkr.isFinished():
-                            pass
-                        if not self._tkr.isCancelled():
-                            self._qtons = True
-                            for i in range(self.qtons().size()):
-                                self.qtons().surface(i).setName(str(i))
-
-                except KeyboardInterrupt:
-                    self._tkr.cancel()
+                print('Enumerating quad transversely oriented normal surfaces (qtons) [backend={}]...'.format(self._backend), end='', flush=True)
+            self._tmp_qtons = QtonsList(self.triangulation(), kind=self._qtons_kind,
+                                        backend=self._backend,
+                                        admissible=not self.allows_non_admissible())
+            self._qtons = True
+            if self._QUIET == False:
+                print(' {} found in {:.3f}s. Done.'.format(self._tmp_qtons.size(), self._tmp_qtons.stats.get('seconds', 0)))
         else:
             pass
-
-    def _wait_to_name_qtons(self,tracker):
-        while not tracker.isFinished():
-            time.sleep(.1)
-
-        if not tracker.isCancelled():
-            self._qtons = True
-            for i in range(self.qtons().size()):
-                self.qtons().surface(i).setName(str(i))
-
 
     def qtons(self):
         r"""
@@ -370,7 +342,7 @@ class TN_wrapper(object):
             self._compute_qtons()
             self._qtons == True
 
-        return self._triangulation.lastChild()
+        return self._tmp_qtons
 
 
     def show_progress(self):
@@ -392,8 +364,7 @@ class TN_wrapper(object):
         if qtons.name() == '':
             for i in range(self.qtons().size()):
                 self.qtons().surface(i).setName(str(i))
-        else:
-            return int(qtons.name())
+        return int(qtons.name())
 
     def manifold(self):
         r"""
@@ -1084,7 +1055,7 @@ class TN_wrapper(object):
 
         ball = TNormBall(Vertices, Rays, polyhedron)
 
-        if self.num_cusps() == 1 and self.betti_number() == 1:
+        if self.num_cusps() == 1 and self.betti_number() == 1 and self._verify_closed:
             M = self.manifold().copy()
             (p,q) = self.manifold().homological_longitude()
             elem_divs = [div for div in M.homology().elementary_divisors() if div != 0]
@@ -1115,10 +1086,12 @@ class TN_wrapper(object):
             #    ball._confirmed = True
             #elif A_norm < abs(v.euler_char()):
             if True:
-                Mf = M.filled_triangulation()
-                T = regina.Triangulation3(Mf._to_string())
-                boo = T.intelligentSimplify()
-                ns = regina.NormalSurfaces.enumerate(T,regina.NS_QUAD,regina.NS_VERTEX,regina.NS_ALG_DEFAULT)
+                # Regina 7 port: the quad vertex enumeration below is very
+                # sensitive to the size of the filled triangulation (H06 in
+                # L(5,2): 46 tets > 400 s, 38 tets 2 s), so take the smallest
+                # of several SnapPy retriangulations after Regina's simplify.
+                T = smallest_filled_triangulation(M)
+                ns = regina.NormalSurfaces(T,regina.NormalCoords.Quad,regina.NS_VERTEX)
                 non_trivial = [i for i in range(ns.size()) if ns.surface(i).isOrientable()]
                 if len(non_trivial)>1:
                     non_trivial = [i for i in non_trivial if ns.surface(i).cutAlong().isConnected()]
@@ -1126,8 +1099,12 @@ class TN_wrapper(object):
                 if len(non_trivial) >= 1:
                     genus = min([(2-regina_to_sage_int(ns.surface(i).eulerChar()))/2 for i in non_trivial])
                     euler = 2*genus - 2 + b
+                    if euler <= 0:
+                        # (from the tnorm-linux fork) disc or annulus: norm 0, ball not compact
+                        raise ComputationError('{}: a norm-minimizing surface has chi >= 0, so the Thurston norm is 0 '
+                                               'and the unit ball is all of H_2 (is the exterior a solid torus?).'.format(self.manifold().name()))
                     if len(ball.vertices()) == 0:
-                        polyhedron = Polyhedron(vertices=[[euler],[-euler]], base_ring=QQ)
+                        polyhedron = Polyhedron(vertices=[[-1/QQ(euler)],[1/QQ(euler)]], base_ring=QQ)
                         Vertices = [NBVertex(0, None, (-1/euler,), self, (b, -euler, {'outward':[(0,1)],'inward':[(0,0)]})),NBVertex(1, None, (1/euler,), self, (b, -euler, {'outward':[(0,-1)],'inward':[(0,0)]}))]
                         ball = TNormBall(Vertices, Rays, polyhedron)
                         ball._confirmed = True
@@ -1143,7 +1120,7 @@ class TN_wrapper(object):
                             else:
                                 simplicial_class = None
 
-                            polyhedron = Polyhedron(vertices=[[euler],[-euler]], base_ring=QQ)
+                            polyhedron = Polyhedron(vertices=[[-1/QQ(euler)],[1/QQ(euler)]], base_ring=QQ)
                             Vertices = [NBVertex(0, None, (-1/euler,), self, (b, -euler, {'outward':[(0,1)],'inward':[(0,0)]})),NBVertex(1, None, (1/euler,), self, (b, -euler, {'outward':[(0,-1)],'inward':[(0,0)]}))]
                             ball = TNormBall(Vertices, Rays, polyhedron)
                             ball._confirmed = True

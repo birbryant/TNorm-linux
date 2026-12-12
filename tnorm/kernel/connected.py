@@ -34,7 +34,7 @@ def connected_components(spun_normal_surface):
             for i in range(3):
                 if quads_matrix[k][i] != 0:
                     normal_coords[3*k+i] += 1
-        F = regina.NormalSurface(T,regina.NS_QUAD, normal_coords)
+        F = regina.NormalSurface(T,regina.NormalCoords.Quad, normal_coords)
         components.append(F)
 
     return components
@@ -72,7 +72,7 @@ def sum(R, S):
 
     normal_coords = [int(F_quads[i][j]) for i in range(F_quads.dimensions()[0]) for j in range(3)]
 
-    F = regina.NormalSurface(T, regina.NS_QUAD, normal_coords)
+    F = regina.NormalSurface(T, regina.NormalCoords.Quad, normal_coords)
 
     return F
 
