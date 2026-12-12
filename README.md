@@ -87,7 +87,7 @@ The environment name "sage" is what the commands below assume.
     source venv/bin/activate
     pip list --format=freeze > conda-pins.txt
     pip install -c conda-pins.txt regina==7.4.1 snappy scipy
-    pip install -c conda-pins.txt -e .
+    pip install -c conda-pins.txt -e ./
 
 Every new terminal: `conda activate sage`, then `source venv/bin/activate`.
 Conda must stay active underneath: Sage's compiled libraries are found
