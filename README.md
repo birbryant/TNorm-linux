@@ -51,7 +51,7 @@ about 5.7 GB, almost all of it Sage.
 
 1. **Docker / Apptainer (simplest, most durable).** Everything is frozen in one image.
    ```bash
-   docker pull ghcr.io/<account>/tnorm          # or build it yourself: docker build -t tnorm .
+   docker pull ghcr.io/birbryant/tnorm          # or build it yourself: docker build -t tnorm .
    docker run -it --rm -v "$PWD":/work ghcr.io/birbryant/tnorm   # your files are in /work
    apptainer build tnorm.sif docker://ghcr.io/birbryant/tnorm    # for clusters
    ```
