@@ -1,4 +1,6 @@
-build/
 dist/
-tnorm.egg-info/
-census_gen.py
+*.whl
+__pycache__/
+build/
+*.egg-info/
+linux/vendor/*.tar.gz

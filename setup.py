@@ -6,8 +6,6 @@ import platform
 
 import setuptools
 
-from sage.version import version as sage_version
-
 
 with open("README.md", "r") as fh:
     long_description = fh.read()
@@ -16,20 +14,13 @@ this_directory = os.path.dirname(__file__)
 source_directory = os.path.join(this_directory, 'tnorm')
 exec(open(os.path.join(source_directory, 'version.py')).read())  # Load in the variable __version__.
 
-mac_ver = [int(x) for x in platform.mac_ver()[0].split('.')]
-
-if mac_ver[0] == 10 and mac_ver[1] <= 13:
-    if float(sage_version[0]) >= 9:
-        dependencies = ['networkx>=2.4', 'snappy>=3.0', 'sageRegina>=6.0.1,<7.0']
-    else:
-        dependencies = ['snappy','sageRegina==5.1.5']
-
-else:
-    if float(sage_version[0]) >= 9:
-        dependencies = ['networkx>=2.4', 'snappy>=3.0', 'regina>=6.1.0.dev0,<7.0']
-    else:
-        dependencies = ['snappy','sageRegina==5.1.5']
-
+# tnorm-linux patch: the old version of this file imported Sage and parsed
+# platform.mac_ver() at build time, which fails on Linux and in isolated pip
+# builds. Sage itself must be importable at run time (a Sage install, or the
+# passagemath-standard wheels); it is not listed here so pip does not try to
+# build it. Regina must be a 6.x build (tnorm needs transversely oriented quad
+# coordinates, which Regina 7 removed): see the README for building regina6.
+dependencies = ['networkx>=2.4', 'snappy>=3.0', 'regina6>=6.1.0b1,<7.0']
 
 setuptools.setup(
     name='tnorm',  
@@ -48,7 +39,7 @@ setuptools.setup(
     install_requires=dependencies,
     classifiers=[
          "Programming Language :: Python :: 3",
-         "License :: OSI Approved :: MIT License",
+         "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
          "Operating System :: OS Independent",
     ],
  )

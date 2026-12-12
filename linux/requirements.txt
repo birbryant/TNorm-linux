@@ -1,0 +1,7 @@
+# Versions tested together on Ubuntu 24.04, Python 3.13.18, g++ 13.3 (2026-12-12).
+# regina6 is NOT on this list: it has no Linux wheel and is built by linux/build_regina6.sh.
+passagemath-standard==10.5.49
+snappy==3.3.2
+spherogram==2.4.1
+networkx==3.7
+pytest

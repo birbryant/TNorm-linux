@@ -135,7 +135,7 @@ class TNormApp:
         self.ManifoldEntry.bind("<Return>", self.load_on_enter)
         self.ManifoldEntry.grid(row=1, column=0)
 
-        self.LoadButton = ttk.Button(self.InputBoxFrame, text="Load", command=self.load, padding=-8)
+        self.LoadButton = ttk.Button(self.InputBoxFrame, text="Load", command=self.load, padding=2, width=6)
         self.LoadButton.grid(row=1,column=1)
 
         # control frame: load frame: load options frame ----------------------
@@ -561,6 +561,7 @@ class TNormApp:
 
 
     def show_faces(self):
+        self.clear_tab(self.NormBallTab)
         P = self.ball.polyhedron()
         dim = P.dim()-1
         make_facets_table(self, self.NormBallTab, dim)

@@ -218,7 +218,14 @@ class TN_wrapper(object):
         else:
             pass
 
-        # if the manifold has internal homology or force_simplicial_homology==True then we need to use simplicial homology.
+        #if the manifold has internal homology or force_simplicial_homology==True then we need to use simplicial homology.
+        #tnorm-linux patch: a knot exterior in a rational homology sphere (one cusp,
+        #b_1 = 1) has H_2(M, dM) = Z, and the map to H_1(dM) is injective, the
+        #peripheral homology map always works. The simplicial route fails there,
+        #because the qtons need not span H_2 (e.g. knots in lens spaces).
+        if self._num_cusps == 1 and self._betti_number == 1 and not self._force_simplicial_homology:
+            self._force_peripheral_homology = True
+
         if ( self._has_internal_homology or (not self._knows_link_complement) or self._force_simplicial_homology ) and (not self._force_peripheral_homology ):
             
             self._uses_simplicial_homology = True
@@ -1126,8 +1133,14 @@ class TN_wrapper(object):
                 if len(non_trivial) >= 1:
                     genus = min([(2-regina_to_sage_int(ns.surface(i).eulerChar()))/2 for i in non_trivial])
                     euler = 2*genus - 2 + b
+                    if euler <= 0:
+                        #tnorm-linux patch: a disc or annulus. The exterior is a solid
+                        #torus (or not irreducible), the Thurston norm is 0, and the
+                        #unit ball is not compact; tnorm can't represent that.
+                        raise ComputationError('{}: a norm-minimizing surface has chi >= 0, so the Thurston norm is 0 '
+                                               'and the unit ball is all of H_2 (is the exterior a solid torus?).'.format(self.manifold().name()))
                     if len(ball.vertices()) == 0:
-                        polyhedron = Polyhedron(vertices=[[euler],[-euler]], base_ring=QQ)
+                        polyhedron = Polyhedron(vertices=[[-1/QQ(euler)],[1/QQ(euler)]], base_ring=QQ)
                         Vertices = [NBVertex(0, None, (-1/euler,), self, (b, -euler, {'outward':[(0,1)],'inward':[(0,0)]})),NBVertex(1, None, (1/euler,), self, (b, -euler, {'outward':[(0,-1)],'inward':[(0,0)]}))]
                         ball = TNormBall(Vertices, Rays, polyhedron)
                         ball._confirmed = True
@@ -1143,7 +1156,7 @@ class TN_wrapper(object):
                             else:
                                 simplicial_class = None
 
-                            polyhedron = Polyhedron(vertices=[[euler],[-euler]], base_ring=QQ)
+                            polyhedron = Polyhedron(vertices=[[-1/QQ(euler)],[1/QQ(euler)]], base_ring=QQ)
                             Vertices = [NBVertex(0, None, (-1/euler,), self, (b, -euler, {'outward':[(0,1)],'inward':[(0,0)]})),NBVertex(1, None, (1/euler,), self, (b, -euler, {'outward':[(0,-1)],'inward':[(0,0)]}))]
                             ball = TNormBall(Vertices, Rays, polyhedron)
                             ball._confirmed = True

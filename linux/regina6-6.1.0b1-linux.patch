@@ -1,0 +1,61 @@
+--- a/setup.py
++++ b/setup.py
+@@ -39,6 +39,30 @@
+ from distutils.core import Extension
+ from setuptools import setup, Command
+ 
++# tnorm-linux patch: compile the ~550 C++ sources in parallel.
++# Set REGINA6_JOBS to control the number of workers (default: all cores).
++def _parallel_compile(self, sources, output_dir=None, macros=None,
++                      include_dirs=None, debug=0, extra_preargs=None,
++                      extra_postargs=None, depends=None):
++    import multiprocessing.pool
++    macros, objects, extra_postargs, pp_opts, build = self._setup_compile(
++        output_dir, macros, include_dirs, sources, depends, extra_postargs)
++    cc_args = self._get_cc_args(pp_opts, debug, extra_preargs)
++    def _one(obj):
++        try:
++            src, ext = build[obj]
++        except KeyError:
++            return
++        self._compile(obj, src, ext, cc_args, extra_postargs, pp_opts)
++    jobs = int(os.environ.get('REGINA6_JOBS', os.cpu_count() or 1))
++    with multiprocessing.pool.ThreadPool(jobs) as pool:
++        list(pool.imap(_one, objects))
++    return objects
++
++if not sys.platform.startswith('win'):
++    import distutils.ccompiler
++    distutils.ccompiler.CCompiler.compile = _parallel_compile
++
+ def recursive_glob(path, extension, depth = 0, predicate = None):
+     """
+     Find all files with the given extension under path up until
+@@ -74,12 +98,17 @@
+     return not (file_name in files_with_main)
+ 
+ platform_extra_compile_args = []
++platform_extra_cxx_args = []
+ platform_extra_link_args = []
+ if sys.platform == 'darwin':
+     platform_extra_compile_args = ['-mmacosx-version-min=10.15']
+     platform_extra_link_args = ['-Lextlib', '-liconv', '-Wl,-exported_symbols_list,exported_symbols']
+ elif sys.platform.startswith('linux'):
+-    platform_extra_link_args = ['-s']
++    # tnorm-linux patch: recent g++ no longer pulls in <cstdint> transitively,
++    # and Ubuntu/Debian link with --as-needed, which drops -lbz2 unless it
++    # comes after the objects that use it.
++    platform_extra_cxx_args = ['-include', 'cstdint']
++    platform_extra_link_args = ['-s', '-Wl,--no-as-needed', '-lbz2']
+ 
+ tokyocabinet_library = {
+     'language' : 'c',
+@@ -184,7 +213,7 @@
+             'extinclude',
+         ] + library_include_dirs(libraries),
+     language = 'c++',
+-    extra_compile_args=['-fpermissive', '-std=c++17']  + platform_extra_compile_args,
++    extra_compile_args=['-fpermissive', '-std=c++17']  + platform_extra_compile_args + platform_extra_cxx_args,
+     libraries = ['gmp','gmpxx','m', 'bz2'],
+     library_dirs = ['extlib'],
+ 
