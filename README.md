@@ -12,7 +12,7 @@ as its dependencies age. Worden's original README is kept at the bottom of this 
 
 ```bash
 # Docker (nothing else to install)
-docker run -it --rm -v "$PWD":/work ghcr.io/<account>/tnorm      # IPython with tnorm loaded
+docker run -it --rm -v "$PWD":/work ghcr.io/birbryant/tnorm      # IPython with tnorm loaded
 ```
 
 ```python
@@ -52,8 +52,8 @@ about 5.7 GB, almost all of it Sage.
 1. **Docker / Apptainer (simplest, most durable).** Everything is frozen in one image.
    ```bash
    docker pull ghcr.io/<account>/tnorm          # or build it yourself: docker build -t tnorm .
-   docker run -it --rm -v "$PWD":/work ghcr.io/<account>/tnorm   # your files are in /work
-   apptainer build tnorm.sif docker://ghcr.io/<account>/tnorm    # for clusters
+   docker run -it --rm -v "$PWD":/work ghcr.io/birbryant/tnorm   # your files are in /work
+   apptainer build tnorm.sif docker://ghcr.io/birbryant/tnorm    # for clusters
    ```
 2. **Pre-built wheel.** The GitHub release `regina6-6.1.0b1` has regina6 wheels for
    Linux x86_64 (`cp312` = Python 3.12, `cp313` = Python 3.13). Do steps 1–3 below, then
@@ -73,7 +73,7 @@ sudo apt install build-essential python3-dev python3-venv python3-tk libgmp-dev 
 #    Fedora/RHEL: sudo dnf install gcc-c++ python3-devel python3-tkinter gmp-devel bzip2-devel zlib-devel boost-devel
 
 # 2. A virtual environment with Python 3.12 or 3.13.
-git clone https://github.com/<account>/TNorm.git
+git clone https://github.com/birbryant/TNorm.git
 cd TNorm
 python3 -m venv ~/tnorm-env
 source ~/tnorm-env/bin/activate
